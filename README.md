@@ -209,6 +209,28 @@ Status at the time of writing: **164 backend tests (719 assertions)**, **42 mobi
 
 ---
 
+## Saving and publishing changes
+
+GitHub is not updated automatically. After editing code or documentation:
+
+```powershell
+.\publish.ps1 "feat: describe the change"
+```
+
+The script stages everything, commits, pushes, and refuses to run if `.env`
+is staged. Without the script, use the manual equivalent:
+
+```bash
+git add -A
+git commit -m "describe the change"
+git push
+```
+
+Database rows (incidents, users, dispatches) are not versioned. To share sample
+data, use `php artisan db:seed` rather than copying the database.
+
+---
+
 ## License
 
 Academic capstone project. Please contact the authors before reusing the code or data.
