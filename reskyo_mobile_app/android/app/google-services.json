@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "668455688664",
+    "project_id": "reskyo-7989d",
+    "storage_bucket": "reskyo-7989d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:668455688664:android:766db94a71c1a38798baad",
+        "android_client_info": {
+          "package_name": "com.reskyo.mobile_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_1-Zoujx-duqvFgl-OiK91TBfSSQfGe4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

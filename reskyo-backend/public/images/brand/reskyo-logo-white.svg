@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="RESKYO logo">
+  <!--
+    RESKYO monochrome mark for dark navy surfaces (app bars, sidebar, splash).
+    The GPS pin is cut out of the shield (evenodd), so the brand shape still
+    reads as "protection + location" on dark backgrounds.
+  -->
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M50 6 L90 16 V54 Q90 82 50 94 Q10 82 10 54 V16 Z M50 36 C38.9 36 30 44.9 30 56 C30 68.6 46.2 82.6 50 85.6 C53.8 82.6 70 68.6 70 56 C70 44.9 61.1 36 50 36 Z"/>
+</svg>

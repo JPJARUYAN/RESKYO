@@ -1,0 +1,120 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Digos City",
+        "psgc_10_digit": "1102403000",
+        "psgc_correspondence": "112403000",
+        "province": "Davao del Sur",
+        "country": "Philippines",
+        "boundary_type": "simplified_approximation",
+        "note": "Simplified polygon based on the supplied map image; not an official cadastral boundary."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              125.3,
+              6.724
+            ],
+            [
+              125.385,
+              6.724
+            ],
+            [
+              125.391,
+              6.742
+            ],
+            [
+              125.384,
+              6.758
+            ],
+            [
+              125.389,
+              6.775
+            ],
+            [
+              125.382,
+              6.795
+            ],
+            [
+              125.37,
+              6.815
+            ],
+            [
+              125.365,
+              6.835
+            ],
+            [
+              125.36,
+              6.855
+            ],
+            [
+              125.356,
+              6.875
+            ],
+            [
+              125.35,
+              6.895
+            ],
+            [
+              125.33,
+              6.91
+            ],
+            [
+              125.3,
+              6.92
+            ],
+            [
+              125.28,
+              6.914
+            ],
+            [
+              125.268,
+              6.898
+            ],
+            [
+              125.265,
+              6.875
+            ],
+            [
+              125.258,
+              6.85
+            ],
+            [
+              125.265,
+              6.825
+            ],
+            [
+              125.275,
+              6.8
+            ],
+            [
+              125.28,
+              6.78
+            ],
+            [
+              125.27,
+              6.76
+            ],
+            [
+              125.282,
+              6.742
+            ],
+            [
+              125.295,
+              6.73
+            ],
+            [
+              125.3,
+              6.724
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

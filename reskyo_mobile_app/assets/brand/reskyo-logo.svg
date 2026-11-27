@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="RESKYO logo">
+  <!--
+    RESKYO official brand mark.
+    Shield split: red #E01D25 (left) / navy #011A38 (right),
+    with a red GPS pin at center. Reads as "protection + location".
+    Master vector source for both the Laravel dashboard and the Flutter app.
+  -->
+  <defs>
+    <clipPath id="rk-left"><rect x="0" y="0" width="50" height="100"/></clipPath>
+    <clipPath id="rk-right"><rect x="50" y="0" width="50" height="100"/></clipPath>
+  </defs>
+
+  <!-- Shield body: left half red, right half navy -->
+  <path clip-path="url(#rk-left)" fill="#E01D25" d="M50 6 L90 16 V54 Q90 82 50 94 Q10 82 10 54 V16 Z"/>
+  <path clip-path="url(#rk-right)" fill="#011A38" d="M50 6 L90 16 V54 Q90 82 50 94 Q10 82 10 54 V16 Z"/>
+  <!-- Crisp white outline around the whole shield -->
+  <path fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round" d="M50 6 L90 16 V54 Q90 82 50 94 Q10 82 10 54 V16 Z"/>
+
+  <!-- GPS pin (teardrop) at center -->
+  <path fill="#E01D25" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" d="M50 36 C38.9 36 30 44.9 30 56 C30 68.6 46.2 82.6 50 85.6 C53.8 82.6 70 68.6 70 56 C70 44.9 61.1 36 50 36 Z"/>
+  <circle cx="50" cy="55" r="5.5" fill="#FFFFFF"/>
+</svg>

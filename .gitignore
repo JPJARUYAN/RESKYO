@@ -1,0 +1,51 @@
+# ---------------------------------------------------------------------------
+# RESKYO repository root ignore rules
+# The Laravel and Flutter subprojects also carry their own .gitignore files
+# (vendor/, node_modules/, build/, .dart_tool/, storage/, public/build/ ...).
+# Never commit real credentials. See reskyo-backend/.env.example.
+# ---------------------------------------------------------------------------
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+auth.json
+
+# Firebase service-account keys (server side)
+service-account*.json
+firebase-credentials*.json
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editors
+.idea/
+.vscode/
+*.suo
+*.user
+*.swp
+*.swo
+
+# Tool leftovers that are not part of the project
+.github/modernize/
+**/.github/modernize/
+
+# Logs, dumps and archives
+*.log
+*.bak
+*.zip
+*.7z
+*.rar
+*.sql.gz
+*.apk
+*.aab
+
+# Android signing material
+*.jks
+*.keystore
+key.properties
