@@ -77,6 +77,7 @@ class EmergencyIncident extends Model
         'ai_urgency',
         'ai_extracted_location',
         'ai_summary',
+        'ai_responder_notes',
         'ai_provider',
         'ai_error',
         'ai_assessed_at',

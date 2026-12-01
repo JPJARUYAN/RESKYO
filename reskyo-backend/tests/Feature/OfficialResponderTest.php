@@ -52,7 +52,7 @@ class OfficialResponderTest extends TestCase
         [, $responder] = $this->officialResponder();
         $incident = $this->incident();
 
-        $candidates = (new ResponderMatchingService)->findCandidates($incident);
+        $candidates = app(ResponderMatchingService::class)->findCandidates($incident);
 
         $this->assertTrue($candidates->contains('id', $responder->id));
     }
@@ -62,7 +62,7 @@ class OfficialResponderTest extends TestCase
         [, $responder] = $this->officialResponder();
         $incident = $this->incident();
 
-        $dispatches = (new ResponderMatchingService)
+        $dispatches = app(ResponderMatchingService::class)
             ->dispatchSelected($incident, [$responder->id]);
 
         $this->assertCount(1, $dispatches);

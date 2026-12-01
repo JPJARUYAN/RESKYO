@@ -29,7 +29,7 @@ class ResponderMatchingServiceTest extends TestCase
         VolunteerResponder::factory()->at($lat + 0.005, $lng + 0.005)->unavailable()->create();
 
         $incident = $this->incidentAt($lat, $lng);
-        $service = new ResponderMatchingService;
+        $service = app(ResponderMatchingService::class);
 
         $this->assertTrue($service->findCandidates($incident)->contains('id', $nearby->id));
         $this->assertCount(1, $service->findCandidates($incident));
@@ -45,7 +45,7 @@ class ResponderMatchingServiceTest extends TestCase
 
         $incident = $this->incidentAt($lat, $lng);
 
-        $ranked = (new ResponderMatchingService)->findCandidates($incident);
+        $ranked = app(ResponderMatchingService::class)->findCandidates($incident);
 
         $this->assertEquals($close->id, $ranked->first()->id);
         $this->assertEquals($far->id, $ranked->last()->id);
@@ -59,7 +59,7 @@ class ResponderMatchingServiceTest extends TestCase
         $responder = VolunteerResponder::factory()->at($lat + 0.001, $lng + 0.001)->create();
         $incident = $this->incidentAt($lat, $lng);
 
-        $dispatches = (new ResponderMatchingService)->dispatchNearest($incident);
+        $dispatches = app(ResponderMatchingService::class)->dispatchNearest($incident);
 
         $this->assertCount(1, $dispatches);
         $this->assertDatabaseHas('dispatches', [
@@ -77,7 +77,7 @@ class ResponderMatchingServiceTest extends TestCase
         VolunteerResponder::factory()->at($lat + 0.001, $lng + 0.001)->create();
         $incident = $this->incidentAt($lat, $lng);
 
-        $service = new ResponderMatchingService;
+        $service = app(ResponderMatchingService::class);
         $service->dispatchNearest($incident);
         $service->dispatchNearest($incident);
 

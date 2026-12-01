@@ -18,6 +18,7 @@ import '../../core/geo_math.dart';
 import '../../models/dispatch.dart';
 import '../../models/incident.dart';
 import '../../models/narrative_report.dart';
+import '../../models/response_guidance.dart';
 import '../../models/status_catalog.dart';
 import '../../providers/responder_provider.dart';
 import '../../services/geo_service.dart';
@@ -60,6 +61,9 @@ class _DispatchDetailScreenState extends State<DispatchDetailScreen>
 
   /// Guard flags so proximity alerts only fire once per trip.
   bool _notifiedApproaching = false;
+
+  /// Items the responder has ticked off while preparing the kit.
+  final Set<String> _packed = <String>{};
 
   @override
   void initState() {
@@ -434,6 +438,10 @@ class _DispatchDetailScreenState extends State<DispatchDetailScreen>
       children: [
         if (route != null) _routeCard(route, incident),
         _incidentCard(dispatch, incident, status),
+        if (dispatch.guidance != null) ...[
+          const SizedBox(height: 8),
+          _guidanceCard(dispatch.guidance!),
+        ],
         const SizedBox(height: 8),
         _statusCard(dispatch, next),
         if (next != null || dispatch.status == 'assigned' || dispatch.status == 'declined' || dispatch.status == 'incident_completed')
@@ -553,6 +561,186 @@ class _DispatchDetailScreenState extends State<DispatchDetailScreen>
                 ],
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Equipment checklist, safety reminders and the optional AI scene note.
+  /// The checklist comes from the backend rule set, so it is present even when
+  /// the AI provider is unavailable; the note is extra context only.
+  Widget _guidanceCard(ResponseGuidance guidance) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final labelColor = dark ? RkColors.mutedDark : RkColors.muted;
+
+    return Card(
+      key: const Key('guidance-card'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.checklist_rtl, size: 20, color: RkColors.primary),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'What to bring',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      fontFamily: RkColors.displayFont,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: RkColors.amber.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Text(
+                    'ADVISORY',
+                    style: TextStyle(
+                      color: RkColors.amber,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Suggested kit for ${guidance.label}',
+              style: TextStyle(fontSize: 11, color: labelColor),
+            ),
+            const SizedBox(height: 6),
+            ...List.generate(guidance.equipment.length, (index) {
+              final item = guidance.equipment[index];
+              final packed = _packed.contains(item);
+              return CheckboxListTile(
+                key: Key('guidance-item-$index'),
+                value: packed,
+                onChanged: (value) => setState(() {
+                  if (value == true) {
+                    _packed.add(item);
+                  } else {
+                    _packed.remove(item);
+                  }
+                }),
+                dense: true,
+                visualDensity: VisualDensity.compact,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  item,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.25,
+                    decoration:
+                        packed ? TextDecoration.lineThrough : TextDecoration.none,
+                    color: packed ? labelColor : null,
+                  ),
+                ),
+              );
+            }),
+            if (guidance.safety.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              const Row(
+                children: [
+                  Icon(Icons.shield_outlined, size: 15, color: RkColors.amber),
+                  SizedBox(width: 6),
+                  Text(
+                    'Safety reminders',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12.5,
+                      fontFamily: RkColors.displayFont,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ...guidance.safety.map(
+                (note) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('•  ', style: TextStyle(fontSize: 12.5, color: labelColor)),
+                      Expanded(
+                        child: Text(
+                          note,
+                          style: const TextStyle(fontSize: 12.5, height: 1.35),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (guidance.hasAiNote) ...[
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: RkColors.primary.withValues(alpha: dark ? 0.18 : 0.06),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.auto_awesome,
+                            size: 14, color: RkColors.primary),
+                        const SizedBox(width: 6),
+                        const Expanded(
+                          child: Text(
+                            'AI scene note',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                              color: RkColors.primary,
+                            ),
+                          ),
+                        ),
+                        if (guidance.aiSourceLabel != null)
+                          Text(
+                            guidance.aiSourceLabel!,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: labelColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      guidance.aiNotes!,
+                      style: const TextStyle(fontSize: 12.5, height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              guidance.disclaimer,
+              style: TextStyle(
+                fontSize: 10.5,
+                color: labelColor,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
           ],
         ),
       ),

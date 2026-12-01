@@ -6,12 +6,17 @@ use App\Events\IncidentStatusChanged;
 use App\Http\Controllers\Controller;
 use App\Models\Dispatch;
 use App\Models\EmergencyIncident;
+use App\Services\ResponseGuidanceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class DispatchController extends Controller
 {
+    public function __construct(private readonly ResponseGuidanceService $guidance)
+    {
+    }
+
     /**
      * GET /api/dispatches - dispatch assignments for the authenticated responder,
      * newest first, with incident context (type, barangay, coordinates).
@@ -33,6 +38,12 @@ class DispatchController extends Controller
             ->latest('assigned_at')
             ->limit(min((int) $request->query('limit', 50), 200))
             ->get();
+
+        // Attach the responder guidance (equipment checklist, safety reminders
+        // and the AI scene note) to every assignment in the same response.
+        $dispatches->each(function (Dispatch $dispatch): void {
+            $dispatch->setAttribute('guidance', $this->guidance->forIncident($dispatch->incident));
+        });
 
         return response()->json(['dispatches' => $dispatches]);
     }
@@ -94,9 +105,14 @@ class DispatchController extends Controller
             $this->maybeResolveIncident($incident);
         }
 
-        return response()->json([
-            'dispatch' => $dispatch->fresh()->load('volunteerResponder.user'),
+        $fresh = $dispatch->fresh()->load([
+            'incident.incidentType',
+            'incident.barangay',
+            'volunteerResponder.user',
         ]);
+        $fresh->setAttribute('guidance', $this->guidance->forIncident($fresh->incident));
+
+        return response()->json(['dispatch' => $fresh]);
     }
 
     protected function recordAudit(Dispatch $dispatch, string $status, ?string $note, $actor): void

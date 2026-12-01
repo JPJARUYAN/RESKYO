@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:reskyo_mobile_app/core/api_client.dart';
 import 'package:reskyo_mobile_app/models/dispatch.dart';
 import 'package:reskyo_mobile_app/models/incident.dart';
+import 'package:reskyo_mobile_app/models/response_guidance.dart';
 import 'package:reskyo_mobile_app/models/user.dart';
 import 'package:reskyo_mobile_app/providers/responder_provider.dart';
 import 'package:reskyo_mobile_app/services/dispatch_service.dart';
@@ -33,6 +34,8 @@ class _FakeDispatchService extends DispatchService {
       acknowledgedAt: current.acknowledgedAt,
       completedAt: status == 'declined' ? DateTime.now() : current.completedAt,
       incident: current.incident,
+      responderKind: current.responderKind,
+      guidance: current.guidance,
     );
     _dispatches[index] = updated;
     return updated;
@@ -76,11 +79,30 @@ Dispatch assignedDispatch() => Dispatch(
       ),
     );
 
+Dispatch guidedDispatch() => Dispatch(
+      id: 1,
+      incidentId: 10,
+      status: 'assigned',
+      assignedAt: DateTime(2026, 8, 5, 8, 0),
+      incident: assignedDispatch().incident,
+      guidance: const ResponseGuidance(
+        type: 'fire',
+        label: 'Fire',
+        equipment: [
+          'Fire extinguisher',
+          'Radio and charged phone',
+          'Gloves',
+        ],
+        safety: ['Approach from upwind and check for occupants.'],
+        aiNotes: 'Smoke on the second floor; the stairwell is narrow.',
+        aiProvider: 'heuristic',
+      ),
+    );
+
 Future<void> pumpDetail(
   WidgetTester tester,
   ResponderProvider provider,
-) async {
-  await tester.pumpWidget(
+) async {  await tester.pumpWidget(
     ChangeNotifierProvider.value(
       value: provider,
       child: const MaterialApp(
@@ -191,5 +213,60 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(service.updates, ['accepted', 'en_route']);
+  });
+
+  testWidgets('guidance card shows the kit, safety reminders and AI scene note',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final service = _FakeDispatchService([guidedDispatch()]);
+    final provider = ResponderProvider(
+      dispatchService: service,
+      responderService: _FakeResponderService(),
+    );
+    await provider.refresh();
+
+    await pumpDetail(tester, provider);
+
+    expect(find.byKey(const Key('guidance-card')), findsOneWidget);
+    expect(find.text('What to bring'), findsOneWidget);
+    expect(find.text('Fire extinguisher'), findsOneWidget);
+    expect(find.text('Radio and charged phone'), findsOneWidget);
+    expect(find.text('Safety reminders'), findsOneWidget);
+    expect(find.text('AI scene note'), findsOneWidget);
+    expect(find.text('Local model'), findsOneWidget);
+    expect(
+      find.text('Smoke on the second floor; the stairwell is narrow.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('guidance-item-0')));
+    await tester.pump();
+
+    final tile = tester.widget<CheckboxListTile>(
+      find.byKey(const Key('guidance-item-0')),
+    );
+    expect(tile.value, isTrue);
+  });
+
+  testWidgets('no guidance card when the dispatch has no guidance',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final service = _FakeDispatchService([assignedDispatch()]);
+    final provider = ResponderProvider(
+      dispatchService: service,
+      responderService: _FakeResponderService(),
+    );
+    await provider.refresh();
+
+    await pumpDetail(tester, provider);
+
+    expect(find.byKey(const Key('guidance-card')), findsNothing);
+    expect(find.text('What to bring'), findsNothing);
   });
 }

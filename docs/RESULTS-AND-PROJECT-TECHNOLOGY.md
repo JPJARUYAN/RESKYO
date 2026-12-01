@@ -62,6 +62,12 @@ The AI Initial Assessment module is implemented as an advisory service rather th
 
 When an OpenAI-compatible endpoint and API key are configured, the service sends the incident type, description, GPS coordinates, barangay, and photograph to a vision-capable model and requests a JSON response. When no key is configured, or when the external provider fails, the service falls back to a deterministic local model based on incident-type keywords, urgency terms, and place-name extraction. This design ensures that report submission is never blocked by an AI outage and that the assessment remains explainable during the defense demonstration.
 
+### 2.8.8 Responder Response Guidance (Rule-Based Checklist with AI Scene Notes)
+
+The responder side of the mobile application includes a response-guidance card on the dispatch screen. The function is implemented in `ResponseGuidanceService` and deliberately separates two layers. The equipment checklist and the safety reminders are rule based on the reported incident type: fire, medical emergency, vehicular accident, rescue operation, and a general fallback each have their own kit, and every kit is merged with the items all responders carry (radio and charged phone, responder ID, gloves). A critical report adds a request-for-backup reminder at the top of the safety list. The AI assessment writes a short scene note into `ai_responder_notes` for the responding team; when an external provider is configured the note comes from the model, otherwise the local assessment produces a rule-based note from the classified type, urgency, and extracted location.
+
+The guidance is attached to each assignment in `GET /api/dispatches`, so the responder receives it together with the dispatch and it remains in the application after the list has loaded even if the connection drops. The card is labelled as advisory and ends with the sentence "Advisory only — the responder decides what to bring." The checklist is therefore a memory aid rather than an instruction, and the duty officer still controls dispatch.
+
 ---
 
 ## 2.9 Software Tools in Application Development
@@ -177,11 +183,13 @@ Dispatch and status notifications are sent through Firebase Cloud Messaging and 
 
 While a responder is en route, the mobile application pushes the device GPS position at most once every twenty seconds. The backend stores the latest position and appends the point to the responder-location history. The dashboard map shows the latest position and a dashed trail of recent movement. The responder is also given a route preview with distance and estimated travel time, and can open the incident location in Google Maps for turn-by-turn guidance.
 
+The responder dispatch screen also shows a "What to bring" card built by `ResponseGuidanceService`. The checklist and safety reminders are rule based on the incident type, while the scene note comes from the AI assessment; both travel with the dispatch payload, so the card still works when the responder loses mobile data after accepting the assignment. Items can be ticked off while preparing, and the card states that it is advisory: the responder still decides what to bring and how to approach the scene.
+
 Figure 12 shows the ranked candidate list and dispatch selection, Figure 13 shows the responder dispatch screen on the mobile application, and Figure 14 shows the live responder trail on the dashboard map.
 
 **Figure 12. Ranked Volunteer Responder Candidates.** The dashboard ranks nearby responders by estimated travel time over the OpenStreetMap road network after a Haversine and barangay-geofence pre-filter, and allows the CDRRMO to select the exact responders to dispatch.
 
-**Figure 13. Volunteer Responder Dispatch Screen.** The responder views the incident details, accepts or declines the assignment, updates the response status, and opens navigation.
+**Figure 13. Volunteer Responder Dispatch Screen.** The responder views the incident details, the suggested equipment checklist, the AI scene note and safety reminders, accepts or declines the assignment, updates the response status, and opens navigation.
 
 **Figure 14. Live Responder Tracking.** The dashboard displays the responder's latest GPS position and recent movement trail while the responder is en route.
 
@@ -197,7 +205,7 @@ Several supporting features were implemented to make the core workflow reliable 
 
 **External agency support.** The incident detail page allows CDRRMO personnel to select a partner agency, specify the support needed, and send a geotagged SMS request. The support row records the agency, support type, delivery state, notification reference, and the time the agency was notified.
 
-**AI-assisted assessment.** The advisory AI module produces a preliminary category, urgency, location, and summary, and displays it on the incident detail page with a "not verified" label. The CDRRMO remains responsible for verification and dispatch.
+**AI-assisted assessment.** The advisory AI module produces a preliminary category, urgency, location, and summary, and displays it on the incident detail page with a "not verified" label. The same assessment produces a short scene note for the responding team, which is shown with the rule-based equipment checklist and safety reminders on the responder dispatch screen. The CDRRMO remains responsible for verification and dispatch, and the responder remains responsible for deciding what to bring.
 
 **Security and data integrity.** The system enforces role-based access control, active-account and approved-responder middleware, token revocation, rate limiting on authentication endpoints, UUID idempotency, server-side Digos City boundary validation, responder read isolation, database transactions for verify-and-dispatch, and spatial `location` synchronization. Release builds disallow cleartext HTTP traffic, while debug and profile builds retain HTTP for local testing.
 
@@ -213,11 +221,12 @@ Several supporting features were implemented to make the core workflow reliable 
 | Duplicate detection, merge, and dismissal | PHPUnit feature tests | Passed |
 | SMS gateway, inbound SMS, retry, and dead-lettering | PHPUnit feature tests with simulated provider responses | Passed |
 | AI assessment and fallback behavior | PHPUnit feature tests | Passed |
+| Responder guidance checklist, safety reminders, and AI scene note | PHPUnit and Flutter tests | Passed |
 | Vehicle grouping, live tracking, and GeoJSON output | PHPUnit feature tests | Passed |
 | Security hardening and idempotency | PHPUnit feature tests | Passed |
-| Mobile forms, offline queue, tracking, and dispatch screens | Flutter widget and service tests | 42 tests passed |
+| Mobile forms, offline queue, tracking, and dispatch screens | Flutter widget and service tests | 48 tests passed |
 | Mobile static analysis | `flutter analyze` | No issues found |
-| Complete backend regression | `php artisan test` | 164 tests passed, 719 assertions |
+| Complete backend regression | `php artisan test` | 171 tests passed, 781 assertions |
 
 The test results show that the implemented features are internally consistent and that the critical workflows are protected by validation and authorization rules. The backend suite covers the API, web dashboard, notification, GIS, and security behavior, while the mobile suite covers the resident and responder interfaces and the offline queue. Static analysis found no remaining warnings in the mobile codebase.
 

@@ -1,4 +1,5 @@
 import 'incident.dart';
+import 'response_guidance.dart';
 
 class Dispatch {
   final int id;
@@ -10,6 +11,7 @@ class Dispatch {
   final DateTime? completedAt;
   final Incident? incident;
   final String responderKind;
+  final ResponseGuidance? guidance;
 
   Dispatch({
     required this.id,
@@ -21,6 +23,7 @@ class Dispatch {
     this.completedAt,
     this.incident,
     this.responderKind = 'volunteer',
+    this.guidance,
   });
 
   /// CDRRMO field responders are directed and cannot decline.
@@ -47,6 +50,10 @@ class Dispatch {
                     as Map<String, dynamic>?)?['responder_kind']
                 as String?) ??
             'volunteer',
+        guidance: json['guidance'] != null
+            ? ResponseGuidance.fromJson(
+                json['guidance'] as Map<String, dynamic>)
+            : null,
       );
 }
 
