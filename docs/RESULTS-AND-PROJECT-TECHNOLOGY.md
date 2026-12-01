@@ -44,7 +44,7 @@ The mobile interface is divided into resident and responder shells. Residents ca
 
 RESKYO uses Leaflet.js and OpenStreetMap tiles on the web dashboard, and `flutter_map` with `latlong2` on the mobile application. These open-source mapping technologies provide an interactive map without requiring a paid map provider. Incident reports, responder positions, vehicle groups, and hazard zones are delivered to the map as GeoJSON features.
 
-The system implements two complementary location-matching methods. The Haversine formula computes the great-circle distance between an incident and each responder, while geofencing checks whether a responder's GPS position falls inside the incident's barangay polygon. The backend combines a bounding-box pre-filter, exact Haversine distance, ray-casting logic, and MariaDB `ST_Contains` queries to rank nearby responders. Incident coordinates are also validated against the Digos City bounding box, preventing reports outside the service area from entering the system.
+The system implements two complementary location-matching methods. The Haversine formula computes the great-circle distance between an incident and each responder, while geofencing checks whether a responder's GPS position falls inside the incident's barangay polygon. The backend combines a bounding-box pre-filter, exact Haversine distance, ray-casting logic, and MariaDB `ST_Contains` queries to find nearby responders. A road-network layer built from OpenStreetMap data then computes A* routes, so candidates can be ranked by estimated travel time instead of straight-line distance, with a Haversine estimate as the fallback when a coordinate cannot be snapped to a road. Incident coordinates are also validated against the Digos City bounding box, preventing reports outside the service area from entering the system.
 
 The map displays incidents with status and source information, responder markers with availability colours, vehicle-group markers, and recent responder trails. Responders assigned to the same vehicle are rendered as one marker, while unassigned responders within 150 metres of one another are grouped. The live map refreshes periodically and includes a recent movement trail drawn as a dashed polyline.
 
@@ -155,19 +155,19 @@ The incident detail page shows the photograph, incident type, description, sourc
 
 The live map integrates Leaflet.js and OpenStreetMap. It displays incident markers, responder positions, vehicle-group markers, hazard-zone polygons, and recent responder trails. Responders assigned to the same vehicle are rendered as one marker, and unassigned responders within 150 metres are grouped so the map remains readable during large operations. The monitoring page shows each responder's availability, last GPS ping, assigned vehicle, and current incident.
 
-The dashboard also includes user management, responder management with approval and revocation, vehicle management, partner-agency management, narrative-report review, PDF report generation, and a notification delivery log. Figure 9 shows the CDRRMO dashboard with an unacknowledged incident alert, Figure 10 shows the incident detail and GIS map, and Figure 11 shows the responder monitoring view.
+The dashboard also includes user management, responder management with approval and revocation, vehicle management, partner-agency management, narrative-report review, PDF report generation, and a notification delivery log. Figure 9 shows the CDRRMO dashboard with an unacknowledged incident alert, Figure 10 shows the incident detail page, and Figure 11 shows the responder monitoring view.
 
 **Figure 9. CDRRMO Dashboard with Unacknowledged Incident Alert.** The dashboard refreshes every ten seconds and displays a pulsing alert and audible tone until pending reports are acknowledged.
 
-**Figure 10. Incident Detail and GIS Map.** The detail page combines the incident photograph, GPS pin, status timeline, AI assessment, duplicate suggestions, and dispatch controls.
+**Figure 10. Incident Detail with GPS Coordinates, AI Assessment, and Response Timeline.** The detail page combines the incident photograph, description, barangay, GPS coordinates, AI assessment, assigned responders, and the status timeline.
 
-**Figure 11. Responder Monitoring and Live Map.** The dashboard shows responder availability, last GPS ping, vehicle assignment, incident assignment, and recent movement trails.
+**Figure 11. Incident and Responder Monitoring.** The monitoring view lists active incidents with their assigned responders and shows each responder's availability, last GPS ping, and latest coordinates.
 
 The objective was met. The dashboard receives reports from the mobile application and the SMS webhook, supports verification and status management, displays responder availability, and provides near-real-time monitoring through ten-second polling and periodic GPS updates.
 
 ### 3.2.3 To Implement a Volunteer Responder Dispatch Module That Automatically Identifies Nearby Volunteer Responders Using Geofencing and the Haversine Distance Algorithm and Sends SMS and In-App Notifications Based on the Reported Incident Location
 
-The dispatch module was implemented in `ResponderMatchingService`. When an incident is verified, the system computes candidate responders using two methods: a Haversine radius search with a default radius of three kilometres, and a barangay-polygon geofence that checks whether a responder's live GPS position falls inside the incident's barangay boundary. The results are merged, duplicate responders are removed, and the candidates are ranked by distance. Each candidate row shows the responder's name, organization, availability, vehicle assignment, and distance from the incident.
+The dispatch module was implemented in `ResponderMatchingService`. When an incident is verified, the system computes candidate responders using two methods: a Haversine radius search with a default radius of three kilometres, and a barangay-polygon geofence that checks whether a responder's live GPS position falls inside the incident's barangay boundary. The results are merged and duplicate responders are removed. Each candidate is then snapped to an OpenStreetMap road graph so an A* search can return the road distance, a route polyline, and an estimated travel time; candidates are ranked by that travel time, and the straight-line Haversine estimate is used when a coordinate cannot be snapped to the road network. Each candidate row shows the responder's name, organisation, availability, distance, and estimated travel time.
 
 The dashboard presents the ranked candidates as checkboxes. The CDRRMO can dispatch only the selected responders or choose "Dispatch all nearby" when a larger response is required. The actual dispatch is recorded in the `dispatches` table with the incident, responder, assignment time, and initial status. This preserves the human-in-the-loop selection required by the study while still supporting a fast mass-dispatch option during major incidents.
 
@@ -179,13 +179,13 @@ While a responder is en route, the mobile application pushes the device GPS posi
 
 Figure 12 shows the ranked candidate list and dispatch selection, Figure 13 shows the responder dispatch screen on the mobile application, and Figure 14 shows the live responder trail on the dashboard map.
 
-**Figure 12. Ranked Volunteer Responder Candidates.** The dashboard ranks nearby responders by Haversine distance and barangay geofence, and allows the CDRRMO to select the exact responders to dispatch.
+**Figure 12. Ranked Volunteer Responder Candidates.** The dashboard ranks nearby responders by estimated travel time over the OpenStreetMap road network after a Haversine and barangay-geofence pre-filter, and allows the CDRRMO to select the exact responders to dispatch.
 
 **Figure 13. Volunteer Responder Dispatch Screen.** The responder views the incident details, accepts or declines the assignment, updates the response status, and opens navigation.
 
 **Figure 14. Live Responder Tracking.** The dashboard displays the responder's latest GPS position and recent movement trail while the responder is en route.
 
-The objective was met. The system identifies nearby responders using geofencing and the Haversine algorithm, ranks them by distance, supports selected or mass dispatch, and sends both in-app and SMS notifications. The automatic acceptance rule for official CDRRMO responders and the accept/decline rule for volunteers match the two dispatch tracks described in the study.
+The objective was met. The system identifies nearby responders using geofencing and the Haversine algorithm, refines the ranking with A* travel time over the road network, supports selected or mass dispatch, and sends both in-app and SMS notifications. The automatic acceptance rule for official CDRRMO responders and the accept/decline rule for volunteers match the two dispatch tracks described in the study.
 
 ### 3.2.4 Supporting Features and Cross-Cutting Results
 
@@ -223,7 +223,7 @@ The test results show that the implemented features are internally consistent an
 
 ### 3.2.5 Discussion of Findings
 
-The results show that RESKYO meets its three specific objectives: it provides a mobile reporting channel with automatic GPS and photo capture, a dashboard for receiving and managing incidents and responders, and a dispatch module that ranks nearby responders using geofencing and the Haversine algorithm and notifies them through push and SMS.
+The results show that RESKYO meets its three specific objectives: it provides a mobile reporting channel with automatic GPS and photo capture, a dashboard for receiving and managing incidents and responders, and a dispatch module that ranks nearby responders using geofencing and the Haversine algorithm, refined by A* road travel time, and notifies them through push and SMS.
 
 The implementation also shows several practical improvements over the manual process described in the problem context. Report locations are captured automatically instead of being dictated over the phone, incidents are queued and acknowledged instead of relying on memory, responder candidates are ranked by actual distance instead of being contacted one by one, and every verification, dispatch, and status change is recorded in an audit trail. These features reduce the communication overhead on CDRRMO personnel and give the office a reliable record for monitoring, evaluation, and future planning.
 

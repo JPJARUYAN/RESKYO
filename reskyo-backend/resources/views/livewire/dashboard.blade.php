@@ -254,9 +254,17 @@
         const button = document.getElementById('rk-enable-sound');
         if (!button) return;
         const enabled = localStorage.getItem(SOUND_KEY) === '1';
-        button.textContent = enabled ? 'Alert sound on' : 'Enable alert sound';
-        button.classList.toggle('rk-btn-primary', enabled);
-        button.classList.toggle('rk-btn-secondary', !enabled);
+        const label = enabled ? 'Alert sound on' : 'Enable alert sound';
+        // Only touch the DOM when something actually changes: the banner is
+        // watched by a MutationObserver, so unconditional writes would retrigger
+        // checkAlerts() forever and lock up the page.
+        if (button.textContent !== label) {
+            button.textContent = label;
+        }
+        if (button.classList.contains('rk-btn-primary') !== enabled) {
+            button.classList.toggle('rk-btn-primary', enabled);
+            button.classList.toggle('rk-btn-secondary', !enabled);
+        }
     }
 
     function checkAlerts(repeat) {

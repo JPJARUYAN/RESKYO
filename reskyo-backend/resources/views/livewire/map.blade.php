@@ -162,9 +162,9 @@
                         if (p.trail && p.trail.length > 1) {
                             L.polyline(p.trail.map(([lng, lat]) => [lat, lng]), {
                                 color,
-                                weight: 3,
-                                opacity: 0.35,
-                                dashArray: '4 4',
+                                weight: 4,
+                                opacity: 0.6,
+                                dashArray: '6 5',
                             }).addTo(responderTrailGroup);
                         }
 
